@@ -1,0 +1,16 @@
+{
+  "name": "yatra",
+  "version": "1.0.0",
+  "description": "Yatra MVP",
+  "scripts": {
+    "install:all": "cd backend && npm install && cd ../frontend && npm install",
+    "postinstall": "npm run install:all",
+    "build": "cd frontend && npm run build",
+    "dev:backend": "cd backend && node server.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "dev": "npx concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.0.0"
+  }
+}
