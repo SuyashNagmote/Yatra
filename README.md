@@ -2,6 +2,11 @@
 
 Yatra is a simple MVP prototype for the case study "Real-Time Ride Matching System". It demonstrates how a ride-sharing platform can match riders with nearby drivers using the exact ADSAL-style algorithms as the project core.
 
+# Deployment 
+
+You can see the deployed project here :
+https://yatra-111885796030.asia-south1.run.app
+
 ## Core Algorithms Used
 
 - `Graph (Adjacency List)`: represents the city road network as connected nodes.
