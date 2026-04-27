@@ -50,6 +50,86 @@ This starts:
 - Backend on `http://localhost:5000`
 - Frontend on the Vite local URL shown in terminal
 
+## Google Cloud Run Deployment
+
+This project is now prepared for a single-service Cloud Run deployment.
+
+### What changed for deployment
+
+- `Dockerfile`: builds the React frontend and packages it with the Node backend.
+- `backend/server.js`: serves the built frontend from `backend/public` in production.
+- `.dockerignore` and `.gcloudignore`: keep large local folders like `node_modules` out of the upload/build context.
+- `scripts/deploy-cloud-run.ps1`: one-command deployment script for Windows PowerShell.
+
+### Why Cloud Run should use one instance
+
+This MVP keeps ride state in memory using hash tables, queues, and stacks. Because of that, deploy with:
+
+- `--max-instances=1`
+
+If multiple instances are allowed, each instance will have its own separate in-memory data and the ride state will split.
+
+### Prerequisites
+
+1. Install the Google Cloud SDK.
+2. Run:
+
+```powershell
+gcloud.cmd auth login
+gcloud.cmd config set project YOUR_PROJECT_ID
+```
+
+The included deployment script automatically uses a workspace-local `.gcloud` config folder so it does not depend on your roaming profile being writable.
+
+### Deploy using the included script
+
+From the project root:
+
+```powershell
+.\scripts\deploy-cloud-run.ps1 -ProjectId YOUR_PROJECT_ID -Region asia-south1 -ServiceName yatra-mvp
+```
+
+This deploys the app from source using the included Dockerfile.
+
+### Deploy manually with gcloud
+
+```powershell
+gcloud.cmd run deploy yatra-mvp `
+  --source . `
+  --project YOUR_PROJECT_ID `
+  --region asia-south1 `
+  --platform managed `
+  --allow-unauthenticated `
+  --port 8080 `
+  --memory 512Mi `
+  --cpu 1 `
+  --max-instances 1
+```
+
+### Health check
+
+After deployment, verify:
+
+- App URL from Cloud Run
+- Health endpoint: `/healthz`
+
+Example:
+
+```text
+https://YOUR_CLOUD_RUN_URL/healthz
+```
+
+### Local production-style container test
+
+```powershell
+npm run docker:build
+npm run docker:run
+```
+
+Then open:
+
+- `http://localhost:8080`
+
 ## How To Demo
 
 1. Open the frontend.
@@ -65,3 +145,4 @@ This starts:
 - Matching accuracy uses the full graph through Dijkstra.
 - Prim's MST is still part of the system as a topology optimization layer and dispatch backbone view.
 - Real-time updates happen through Socket.IO snapshots and live event messages.
+- Production deployment is configured for Google Cloud Run with frontend and backend served from one container.

@@ -1,5 +1,7 @@
 const express = require('express');
+const fs = require('fs');
 const http = require('http');
+const path = require('path');
 const cors = require('cors');
 const { Server } = require('socket.io');
 const { v4: uuidv4 } = require('uuid');
@@ -25,6 +27,10 @@ const io = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
+
+const frontendDistPath = path.resolve(__dirname, 'public');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+const hasFrontendBundle = fs.existsSync(frontendIndexPath);
 
 const city = buildCityGraph();
 const drivers = new HashTable(211);
@@ -267,6 +273,14 @@ app.get('/api/bootstrap', (req, res) => {
     res.json(getSnapshot());
 });
 
+app.get('/healthz', (req, res) => {
+    res.json({
+        ok: true,
+        service: 'yatra',
+        frontendBundle: hasFrontendBundle
+    });
+});
+
 app.post('/api/request-ride', (req, res) => {
     const {
         riderName = 'Guest Rider',
@@ -440,6 +454,19 @@ app.post('/api/reset-demo', (req, res) => {
 
     return res.json({ success: true, snapshot: getSnapshot() });
 });
+
+if (hasFrontendBundle) {
+    app.use(express.static(frontendDistPath));
+
+    app.use((req, res, next) => {
+        if (req.path.startsWith('/api') || req.path.startsWith('/socket.io') || req.path === '/healthz') {
+            next();
+            return;
+        }
+
+        res.sendFile(frontendIndexPath);
+    });
+}
 
 io.on('connection', (socket) => {
     socket.emit('system_snapshot', getSnapshot());

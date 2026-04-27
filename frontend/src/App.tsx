@@ -15,8 +15,13 @@ import {
   TrafficCone
 } from 'lucide-react';
 
-const API_BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5000';
-const socket = io(API_BASE, { autoConnect: true });
+const API_BASE = import.meta.env.VITE_API_URL
+  ?? (import.meta.env.DEV ? 'http://localhost:5000' : window.location.origin);
+
+const socket = io(API_BASE, {
+  autoConnect: true,
+  transports: ['websocket', 'polling']
+});
 
 type NodeData = {
   id: string;
@@ -171,7 +176,7 @@ function App() {
       } else {
         setMessage(`${riderName}'s request entered the dispatch queue.`);
       }
-    } catch (error) {
+    } catch {
       setMessage('Backend connection failed.');
     } finally {
       setSubmitting(false);
@@ -211,9 +216,9 @@ function App() {
 
   if (!snapshot) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white grid place-items-center px-6">
+      <div className="grid min-h-screen place-items-center bg-slate-950 px-6 text-white">
         <div className="panel max-w-md text-center">
-          <Radar className="mx-auto mb-4 h-10 w-10 text-emerald-300 animate-pulse" />
+          <Radar className="mx-auto mb-4 h-10 w-10 animate-pulse text-emerald-300" />
           <h1 className="text-2xl font-semibold">Starting Yatra dispatch engine</h1>
           <p className="mt-2 text-sm text-slate-300">Fetching graph, drivers, queue, and live socket state.</p>
         </div>
@@ -245,7 +250,11 @@ function App() {
             <div className="grid gap-3 sm:grid-cols-3">
               <MetricCard icon={TimerReset} label="Avg Match Time" value={`${snapshot.metrics.averageMatchMs} ms`} />
               <MetricCard icon={Clock3} label="Queue Size" value={String(snapshot.queueSize)} />
-              <MetricCard icon={CarFront} label="Available Drivers" value={String(snapshot.drivers.filter((driver) => driver.available && driver.online).length)} />
+              <MetricCard
+                icon={CarFront}
+                label="Available Drivers"
+                value={String(snapshot.drivers.filter((driver) => driver.available && driver.online).length)}
+              />
             </div>
           </div>
         </header>
@@ -375,7 +384,7 @@ function App() {
                 <div className="mt-5 grid gap-4">
                   <SummaryRow label="Rider" value={activeRide.riderName} />
                   <SummaryRow label="Status" value={formatStatus(activeRide.status)} />
-                  <SummaryRow label="Path" value={activeRide.matchSummary?.path.join(' → ') || 'Not computed'} />
+                  <SummaryRow label="Path" value={activeRide.matchSummary?.path.join(' -> ') || 'Not computed'} />
                   <SummaryRow label="Shortest distance" value={`${activeRide.matchSummary?.shortestDistance ?? '-'} units`} />
                   <SummaryRow label="MST distance" value={`${activeRide.matchSummary?.mstDistance ?? '-'} units`} />
                   <SummaryRow label="Heap score" value={String(activeRide.matchSummary?.score ?? '-')} />
@@ -453,7 +462,11 @@ function App() {
                         <div className="mt-4 rounded-2xl border border-sky-400/30 bg-sky-400/10 p-4">
                           <p className="text-sm font-semibold text-sky-200">{assignedRide.riderName} is waiting</p>
                           <p className="mt-1 text-sm text-slate-300">
-                            {assignedRide.pickupNodeId} → {assignedRide.destinationNodeId} · {assignedRide.priority}
+                            {assignedRide.pickupNodeId}
+                            {' -> '}
+                            {assignedRide.destinationNodeId}
+                            {' | '}
+                            {assignedRide.priority}
                           </p>
                           <div className="mt-3 grid grid-cols-2 gap-2">
                             <button className="soft-button" onClick={() => respondToRide(assignedRide.id, driver.id, false)}>Reject</button>
@@ -516,7 +529,7 @@ function App() {
                 <div className="mt-3 grid gap-2">
                   {snapshot.queue.length ? snapshot.queue.map((entry) => (
                     <div key={entry.rideId} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200">
-                      {entry.riderName} at {entry.pickupNodeId} · {entry.priority}
+                      {entry.riderName} at {entry.pickupNodeId} | {entry.priority}
                     </div>
                   )) : (
                     <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 text-sm text-slate-400">
@@ -531,7 +544,7 @@ function App() {
                 <div className="mt-3 grid gap-2">
                   {snapshot.history.length ? snapshot.history.map((entry) => (
                     <div key={`${entry.rideId}-${entry.timestamp}`} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-slate-200">
-                      {entry.riderName} · {entry.action} · {formatTime(entry.timestamp)}
+                      {entry.riderName} | {entry.action} | {formatTime(entry.timestamp)}
                     </div>
                   )) : (
                     <div className="rounded-2xl border border-dashed border-white/15 bg-white/[0.03] px-4 py-3 text-sm text-slate-400">

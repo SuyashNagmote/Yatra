@@ -6,9 +6,12 @@
     "install:all": "cd backend && npm install && cd ../frontend && npm install",
     "postinstall": "npm run install:all",
     "build": "cd frontend && npm run build",
+    "start": "cd backend && node server.js",
     "dev:backend": "cd backend && node server.js",
     "dev:frontend": "cd frontend && npm run dev",
-    "dev": "npx concurrently \"npm run dev:backend\" \"npm run dev:frontend\""
+    "dev": "npx concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "docker:build": "docker build -t yatra-cloudrun .",
+    "docker:run": "docker run --rm -p 8080:8080 yatra-cloudrun"
   },
   "devDependencies": {
     "concurrently": "^8.0.0"
